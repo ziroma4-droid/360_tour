@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>360° Тур с Depth Transition</title>
+    <title>360° Тур с Depth Parallax</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { overflow: hidden; background: #000; font-family: Arial, sans-serif; }
@@ -11,102 +11,179 @@
         
         .hotspot {
             position: absolute;
-            width: 60px;
-            height: 60px;
-            margin: -30px 0 0 -30px;
+            width: 70px;
+            height: 70px;
+            margin: -35px 0 0 -35px;
             cursor: pointer;
             z-index: 100;
+            transition: transform 0.3s ease;
         }
         
+        .hotspot:hover { transform: scale(1.2); }
+        
         .hotspot-inner {
-            width: 100%;
-            height: 100%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 30px;
+            height: 30px;
+            margin: -15px 0 0 -15px;
             background: radial-gradient(circle, 
-                rgba(255,255,255,0.95) 0%, 
-                rgba(100,200,255,0.8) 50%,
+                rgba(255,255,255,1) 0%, 
+                rgba(100,200,255,0.9) 40%,
+                rgba(100,200,255,0.4) 60%,
                 rgba(100,200,255,0) 70%);
             border-radius: 50%;
             animation: pulse 2s ease-in-out infinite;
+            box-shadow: 0 0 20px rgba(100,200,255,0.8);
         }
         
         .hotspot-ring {
             position: absolute;
             top: 50%;
             left: 50%;
-            width: 80px;
-            height: 80px;
-            margin: -40px 0 0 -40px;
-            border: 2px solid rgba(255,255,255,0.5);
+            width: 60px;
+            height: 60px;
+            margin: -30px 0 0 -30px;
+            border: 2px solid rgba(255,255,255,0.6);
             border-radius: 50%;
             animation: ring-pulse 2s ease-out infinite;
         }
         
+        .hotspot-ring-2 {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 60px;
+            height: 60px;
+            margin: -30px 0 0 -30px;
+            border: 2px solid rgba(255,255,255,0.4);
+            border-radius: 50%;
+            animation: ring-pulse 2s ease-out infinite 0.5s;
+        }
+        
+        .hotspot-arrow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            margin: -6px 0 0 8px;
+            border-left: 12px solid rgba(255,255,255,0.9);
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+            animation: arrow-pulse 1s ease-in-out infinite;
+        }
+        
         @keyframes pulse {
             0%, 100% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(0.8); opacity: 0.7; }
+            50% { transform: scale(0.85); opacity: 0.8; }
         }
         
         @keyframes ring-pulse {
-            0% { transform: scale(0.8); opacity: 1; }
+            0% { transform: scale(0.5); opacity: 1; }
             100% { transform: scale(1.5); opacity: 0; }
+        }
+        
+        @keyframes arrow-pulse {
+            0%, 100% { transform: translateX(0); opacity: 1; }
+            50% { transform: translateX(5px); opacity: 0.6; }
         }
         
         .hotspot-label {
             position: absolute;
-            bottom: 70px;
+            bottom: 80px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(0,0,0,0.8);
+            background: rgba(0,0,0,0.9);
             color: white;
-            padding: 8px 16px;
-            border-radius: 20px;
+            padding: 10px 20px;
+            border-radius: 25px;
             font-size: 14px;
             white-space: nowrap;
             opacity: 0;
-            transition: opacity 0.3s;
+            transition: all 0.3s ease;
             pointer-events: none;
+            border: 1px solid rgba(255,255,255,0.2);
         }
         
-        .hotspot:hover .hotspot-label { opacity: 1; }
+        .hotspot:hover .hotspot-label { 
+            opacity: 1; 
+            transform: translateX(-50%) translateY(-5px);
+        }
         
         #loading {
             position: fixed;
             top: 0; left: 0;
             width: 100%; height: 100%;
-            background: #000;
+            background: radial-gradient(ellipse at center, #1a1a2e 0%, #000 100%);
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             z-index: 9999;
-            transition: opacity 0.5s;
+            transition: opacity 0.8s ease;
         }
         
         #loading.hidden { opacity: 0; pointer-events: none; }
         
         .loader {
-            width: 60px; height: 60px;
-            border: 3px solid rgba(255,255,255,0.1);
+            width: 80px; 
+            height: 80px;
+            position: relative;
+        }
+        
+        .loader-ring {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 3px solid transparent;
             border-top-color: #4CAF50;
             border-radius: 50%;
             animation: spin 1s linear infinite;
         }
         
+        .loader-ring:nth-child(2) {
+            width: 60px;
+            height: 60px;
+            top: 10px;
+            left: 10px;
+            border-top-color: #2196F3;
+            animation-duration: 1.5s;
+            animation-direction: reverse;
+        }
+        
+        .loader-ring:nth-child(3) {
+            width: 40px;
+            height: 40px;
+            top: 20px;
+            left: 20px;
+            border-top-color: #FF9800;
+            animation-duration: 2s;
+        }
+        
         @keyframes spin { to { transform: rotate(360deg); } }
         
-        #loading p { color: white; margin-top: 20px; }
+        #loading p { 
+            color: white; 
+            margin-top: 30px; 
+            font-size: 16px;
+            letter-spacing: 2px;
+        }
         
         #scene-title {
             position: fixed;
             top: 20px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(0,0,0,0.7);
+            background: rgba(0,0,0,0.8);
             color: white;
-            padding: 12px 30px;
-            border-radius: 30px;
+            padding: 15px 35px;
+            border-radius: 35px;
             font-size: 18px;
             z-index: 100;
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
         }
         
         #nav-dots {
@@ -117,27 +194,144 @@
             display: flex;
             gap: 15px;
             z-index: 100;
+            background: rgba(0,0,0,0.5);
+            padding: 15px 25px;
+            border-radius: 30px;
+            backdrop-filter: blur(10px);
         }
         
         .nav-dot {
-            width: 12px; height: 12px;
-            background: rgba(255,255,255,0.4);
+            width: 12px; 
+            height: 12px;
+            background: rgba(255,255,255,0.3);
             border-radius: 50%;
             cursor: pointer;
-            transition: all 0.3s;
+            transition: all 0.3s ease;
+            position: relative;
         }
         
-        .nav-dot:hover { background: rgba(255,255,255,0.8); transform: scale(1.2); }
-        .nav-dot.active { background: #4CAF50; transform: scale(1.3); }
+        .nav-dot:hover { 
+            background: rgba(255,255,255,0.8); 
+            transform: scale(1.3); 
+        }
+        
+        .nav-dot.active { 
+            background: #4CAF50; 
+            transform: scale(1.3);
+            box-shadow: 0 0 15px #4CAF50;
+        }
+        
+        .nav-dot-label {
+            position: absolute;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 11px;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+        
+        .nav-dot:hover .nav-dot-label { opacity: 1; }
         
         #instructions {
             position: fixed;
-            bottom: 30px;
-            right: 30px;
-            color: rgba(255,255,255,0.6);
+            bottom: 100px;
+            right: 20px;
+            color: rgba(255,255,255,0.5);
             font-size: 12px;
             text-align: right;
             z-index: 100;
+        }
+        
+        #zoom-indicator {
+            position: fixed;
+            bottom: 100px;
+            left: 20px;
+            color: rgba(255,255,255,0.6);
+            font-size: 12px;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        #zoom-bar {
+            width: 100px;
+            height: 4px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        
+        #zoom-fill {
+            height: 100%;
+            background: #4CAF50;
+            width: 50%;
+            transition: width 0.1s;
+        }
+        
+        /* ============================================ */
+        /* МИНИКАРТА / MINDMAP */
+        /* ============================================ */
+        
+        #minimap {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            width: 200px;
+            height: 150px;
+            background: rgba(0,0,0,0.7);
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            padding: 15px;
+            transition: all 0.3s ease;
+        }
+        
+        #minimap:hover {
+            transform: scale(1.05);
+            background: rgba(0,0,0,0.85);
+        }
+        
+        #minimap-title {
+            color: rgba(255,255,255,0.7);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        #minimap-canvas {
+            width: 100%;
+            height: calc(100% - 20px);
+        }
+        
+        /* Transition overlay */
+        #transition-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+        
+        .vignette {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: radial-gradient(ellipse at center, 
+                transparent 0%, 
+                transparent 40%,
+                rgba(0,0,0,0.8) 100%);
+            opacity: 0;
         }
     </style>
 </head>
@@ -145,17 +339,40 @@
     <div id="container"></div>
     
     <div id="loading">
-        <div class="loader"></div>
+        <div class="loader">
+            <div class="loader-ring"></div>
+            <div class="loader-ring"></div>
+            <div class="loader-ring"></div>
+        </div>
         <p id="loading-text">Загрузка...</p>
     </div>
     
     <div id="scene-title">Загрузка...</div>
+    
+    <!-- МИНИКАРТА -->
+    <div id="minimap">
+        <div id="minimap-title">🗺️ Карта тура</div>
+        <canvas id="minimap-canvas"></canvas>
+    </div>
+    
     <div id="nav-dots"></div>
     
+    <div id="zoom-indicator">
+        <span>🔍</span>
+        <div id="zoom-bar">
+            <div id="zoom-fill"></div>
+        </div>
+        <span id="zoom-value">100%</span>
+    </div>
+    
     <div id="instructions">
-        🖱️ Перетаскивайте мышью<br>
-        🔍 Колёсико = зум<br>
-        ⭕ Клик по точке = переход
+        🖱️ Перетаскивайте для обзора<br>
+        🔍 Колёсико для зума<br>
+        ⭕ Клик по маркеру для перехода
+    </div>
+    
+    <div id="transition-overlay">
+        <div class="vignette"></div>
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -163,7 +380,7 @@
 
     <script>
     // ============================================
-    // КОНФИГУРАЦИЯ ТУРА
+    // КОНФИГУРАЦИЯ
     // ============================================
     
     const TOUR_CONFIG = {
@@ -173,102 +390,304 @@
                 panorama: "photos/1_3.jpg",
                 depthMap: "photos/1_3_Depth.jpg",
                 initialView: { pitch: 0, yaw: 0, fov: 75 },
+                // Позиция на миникарте (x, y в процентах)
+                mapPosition: { x: 50, y: 80 },
                 hotspots: [
                     {
                         position: { pitch: -10, yaw: 90 },
-                        target: "fountain",
-                        label: "К фонтану →",
+                        target: "scene2",
+                        label: "Панорама 7000 →",
                         transitionDirection: { x: 0.5, y: 0 },
                         transitionZoom: 2.0
                     },
                     {
                         position: { pitch: -10, yaw: -90 },
-                        target: "alley",
-                        label: "← К аллее",
+                        target: "scene3",
+                        label: "← Панорама 8192",
                         transitionDirection: { x: -0.5, y: 0 },
                         transitionZoom: 1.8
                     }
                 ]
             },
             
-            "fountain": {
-                title: "Фонтан",
-                panorama: "photos/01-7000.jpg",  // Замените на другое фото когда будет
-                depthMap: "photos/1_3_Depth.jpg",
-                initialView: { pitch: 0, yaw: 180, fov: 75 },
+            "scene2": {
+                title: "Панорама 7000",
+                panorama: "photos/01-7000.jpg",
+                depthMap: null,
+                initialView: { pitch: 0, yaw: 0, fov: 75 },
+                mapPosition: { x: 80, y: 40 },
                 hotspots: [
                     {
-                        position: { pitch: -10, yaw: 0 },
+                        position: { pitch: -10, yaw: 180 },
                         target: "entrance",
-                        label: "← Назад ко входу",
-                        transitionDirection: { x: 0, y: 0 },
+                        label: "← Вход в парк",
+                        transitionDirection: { x: -0.5, y: 0 },
                         transitionZoom: 2.0
+                    },
+                    {
+                        position: { pitch: -10, yaw: 90 },
+                        target: "scene3",
+                        label: "Панорама 8192 →",
+                        transitionDirection: { x: 0.5, y: 0 },
+                        transitionZoom: 1.8
                     }
                 ]
             },
             
-            "alley": {
-                title: "Аллея",
-                panorama: "photos/01-8192.jpg",  // Замените на другое фото когда будет
-                depthMap: "photos/1_3_Depth.jpg",
-                initialView: { pitch: 0, yaw: 90, fov: 75 },
+            "scene3": {
+                title: "Панорама 8192",
+                panorama: "photos/01-8192.jpg",
+                depthMap: null,
+                initialView: { pitch: 0, yaw: 0, fov: 75 },
+                mapPosition: { x: 20, y: 40 },
                 hotspots: [
                     {
-                        position: { pitch: -10, yaw: -90 },
+                        position: { pitch: -10, yaw: 180 },
                         target: "entrance",
-                        label: "← Назад ко входу",
-                        transitionDirection: { x: -0.3, y: 0 },
+                        label: "← Вход в парк",
+                        transitionDirection: { x: -0.5, y: 0 },
                         transitionZoom: 2.0
+                    },
+                    {
+                        position: { pitch: -10, yaw: -90 },
+                        target: "scene2",
+                        label: "← Панорама 7000",
+                        transitionDirection: { x: -0.3, y: 0 },
+                        transitionZoom: 1.8
                     }
                 ]
             }
         },
         
         transition: {
-            duration: 1.5,
-            maxDisplacement: 0.15
+            duration: 2.0,
+            maxDisplacement: 0.2,
+            autoRotate: true
         }
     };
 
     // ============================================
-    // ЗАГРУЗКА ТЕКСТУРЫ
+    // ШЕЙДЕРЫ
+    // ============================================
+    
+    const VERTEX_SHADER = `
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+    `;
+    
+    const FRAGMENT_SHADER = `
+        uniform sampler2D panorama;
+        uniform sampler2D depthMap;
+        uniform float displacement;
+        uniform vec2 moveDir;
+        uniform float zoom;
+        uniform float opacity;
+        uniform float vignetteStrength;
+        uniform bool hasDepthMap;
+        
+        varying vec2 vUv;
+        
+        void main() {
+            vec2 uv = vUv;
+            
+            // Zoom к центру
+            vec2 center = vec2(0.5, 0.5);
+            uv = center + (uv - center) / zoom;
+            
+            // Depth parallax
+            if (hasDepthMap && displacement > 0.0) {
+                float depth = texture2D(depthMap, vUv).r;
+                float parallaxStrength = (1.0 - depth) * displacement;
+                uv += moveDir * parallaxStrength;
+            }
+            
+            // Wrap UV
+            uv.x = fract(uv.x);
+            uv.y = clamp(uv.y, 0.0, 1.0);
+            
+            vec4 color = texture2D(panorama, uv);
+            
+            // Vignette
+            float dist = distance(vUv, center);
+            float vignette = 1.0 - smoothstep(0.3, 0.9, dist * vignetteStrength);
+            color.rgb *= vignette;
+            
+            gl_FragColor = vec4(color.rgb, opacity);
+        }
+    `;
+
+    // ============================================
+    // МИНИКАРТА
+    // ============================================
+    
+    class Minimap {
+        constructor(canvasId, config) {
+            this.canvas = document.getElementById(canvasId);
+            this.ctx = this.canvas.getContext('2d');
+            this.config = config;
+            this.currentScene = null;
+            
+            this.resize();
+            window.addEventListener('resize', () => this.resize());
+        }
+        
+        resize() {
+            const rect = this.canvas.parentElement.getBoundingClientRect();
+            this.canvas.width = rect.width - 30;
+            this.canvas.height = rect.height - 35;
+            this.draw();
+        }
+        
+        setCurrentScene(sceneId) {
+            this.currentScene = sceneId;
+            this.draw();
+        }
+        
+        draw() {
+            const ctx = this.ctx;
+            const w = this.canvas.width;
+            const h = this.canvas.height;
+            
+            // Очистка
+            ctx.clearRect(0, 0, w, h);
+            
+            const scenes = this.config.scenes;
+            const sceneIds = Object.keys(scenes);
+            
+            // Рисуем соединения (линии)
+            ctx.strokeStyle = 'rgba(100, 200, 255, 0.3)';
+            ctx.lineWidth = 2;
+            
+            sceneIds.forEach(id => {
+                const scene = scenes[id];
+                if (!scene.mapPosition) return;
+                
+                const x1 = (scene.mapPosition.x / 100) * w;
+                const y1 = (scene.mapPosition.y / 100) * h;
+                
+                // Рисуем линии к целям хотспотов
+                if (scene.hotspots) {
+                    scene.hotspots.forEach(hs => {
+                        const target = scenes[hs.target];
+                        if (target && target.mapPosition) {
+                            const x2 = (target.mapPosition.x / 100) * w;
+                            const y2 = (target.mapPosition.y / 100) * h;
+                            
+                            ctx.beginPath();
+                            ctx.moveTo(x1, y1);
+                            ctx.lineTo(x2, y2);
+                            ctx.stroke();
+                        }
+                    });
+                }
+            });
+            
+            // Рисуем точки (сцены)
+            sceneIds.forEach(id => {
+                const scene = scenes[id];
+                if (!scene.mapPosition) return;
+                
+                const x = (scene.mapPosition.x / 100) * w;
+                const y = (scene.mapPosition.y / 100) * h;
+                const isActive = id === this.currentScene;
+                
+                // Внешний круг (свечение для активной)
+                if (isActive) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, 15, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(76, 175, 80, 0.3)';
+                    ctx.fill();
+                }
+                
+                // Основной круг
+                ctx.beginPath();
+                ctx.arc(x, y, isActive ? 8 : 6, 0, Math.PI * 2);
+                ctx.fillStyle = isActive ? '#4CAF50' : 'rgba(255,255,255,0.6)';
+                ctx.fill();
+                
+                // Обводка
+                ctx.strokeStyle = isActive ? '#4CAF50' : 'rgba(255,255,255,0.3)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // Название
+                ctx.fillStyle = isActive ? '#fff' : 'rgba(255,255,255,0.7)';
+                ctx.font = isActive ? 'bold 9px Arial' : '9px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(scene.title, x, y + 20);
+            });
+        }
+        
+        // Обработка клика на миникарте
+        handleClick(e) {
+            const rect = this.canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const w = this.canvas.width;
+            const h = this.canvas.height;
+            
+            // Находим ближайшую точку
+            let closest = null;
+            let minDist = Infinity;
+            
+            Object.entries(this.config.scenes).forEach(([id, scene]) => {
+                if (!scene.mapPosition) return;
+                
+                const sx = (scene.mapPosition.x / 100) * w;
+                const sy = (scene.mapPosition.y / 100) * h;
+                const dist = Math.sqrt((x - sx) ** 2 + (y - sy) ** 2);
+                
+                if (dist < minDist && dist < 20) {
+                    minDist = dist;
+                    closest = id;
+                }
+            });
+            
+            return closest;
+        }
+    }
+
+    // ============================================
+    // ЗАГРУЗКА ТЕКСТУР
     // ============================================
     
     function loadTexture(url) {
         return new Promise((resolve, reject) => {
             const img = new Image();
-            
-            img.onload = function() {
-                console.log('✓ Загружено:', url, img.width + 'x' + img.height);
+            img.onload = () => {
+                console.log('✓ Loaded:', url);
                 const texture = new THREE.Texture(img);
                 texture.needsUpdate = true;
+                texture.minFilter = THREE.LinearFilter;
+                texture.magFilter = THREE.LinearFilter;
                 resolve(texture);
             };
-            
-            img.onerror = function() {
-                console.error('✗ Ошибка:', url);
-                reject(new Error('Failed: ' + url));
-            };
-            
+            img.onerror = () => reject(new Error('Failed: ' + url));
             img.src = url;
         });
     }
     
-    function createDefaultDepthMap() {
+    function createGradientDepthMap() {
         const canvas = document.createElement('canvas');
-        canvas.width = 256;
-        canvas.height = 128;
+        canvas.width = 512;
+        canvas.height = 256;
         const ctx = canvas.getContext('2d');
         
         const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        gradient.addColorStop(0, '#222');
-        gradient.addColorStop(0.5, '#666');
-        gradient.addColorStop(1, '#aaa');
+        gradient.addColorStop(0, '#000');
+        gradient.addColorStop(0.4, '#333');
+        gradient.addColorStop(0.6, '#666');
+        gradient.addColorStop(1, '#fff');
         
         ctx.fillStyle = gradient;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         
-        return new THREE.CanvasTexture(canvas);
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.needsUpdate = true;
+        return texture;
     }
 
     // ============================================
@@ -288,8 +707,11 @@
             this.isDragging = false;
             this.lastMouse = { x: 0, y: 0 };
             
-            this.defaultDepthMap = createDefaultDepthMap();
-            this.currentDepthMap = this.defaultDepthMap;
+            this.defaultDepthMap = createGradientDepthMap();
+            this.hasRealDepthMap = false;
+            
+            // Миникарта
+            this.minimap = new Minimap('minimap-canvas', config);
             
             this.init();
         }
@@ -313,26 +735,36 @@
             this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             this.container.appendChild(this.renderer.domElement);
             
-            // Создаём сферу правильно (как в тесте)
-            const geometry = new THREE.SphereGeometry(500, 64, 32);
+            // Сфера с шейдером
+            const geometry = new THREE.SphereGeometry(500, 128, 64);
             geometry.scale(-1, 1, 1);
             
-            // Материал с DoubleSide - это было ключевым исправлением!
-            this.material = new THREE.MeshBasicMaterial({
-                map: null,
-                side: THREE.DoubleSide
+            this.uniforms = {
+                panorama: { value: null },
+                depthMap: { value: this.defaultDepthMap },
+                displacement: { value: 0 },
+                moveDir: { value: new THREE.Vector2(0, 0) },
+                zoom: { value: 1 },
+                opacity: { value: 1 },
+                vignetteStrength: { value: 1.0 },
+                hasDepthMap: { value: false }
+            };
+            
+            this.material = new THREE.ShaderMaterial({
+                uniforms: this.uniforms,
+                vertexShader: VERTEX_SHADER,
+                fragmentShader: FRAGMENT_SHADER,
+                side: THREE.DoubleSide,
+                transparent: true
             });
             
             this.sphere = new THREE.Mesh(geometry, this.material);
             this.scene.add(this.sphere);
             
-            console.log('Three.js initialized');
-            
             this.setupEvents();
             this.createNavDots();
             this.animate();
             
-            // Load first scene
             const firstScene = Object.keys(this.config.scenes)[0];
             this.loadScene(firstScene);
         }
@@ -340,13 +772,17 @@
         setupEvents() {
             const el = this.renderer.domElement;
             
-            // Mouse
+            // Mouse drag
             el.addEventListener('mousedown', e => {
                 this.isDragging = true;
                 this.lastMouse = { x: e.clientX, y: e.clientY };
+                el.style.cursor = 'grabbing';
             });
             
-            window.addEventListener('mouseup', () => this.isDragging = false);
+            window.addEventListener('mouseup', () => {
+                this.isDragging = false;
+                this.renderer.domElement.style.cursor = 'grab';
+            });
             
             window.addEventListener('mousemove', e => {
                 if (!this.isDragging || this.isTransitioning) return;
@@ -389,6 +825,7 @@
                 this.camera.fov += e.deltaY * 0.05;
                 this.camera.fov = Math.max(30, Math.min(110, this.camera.fov));
                 this.camera.updateProjectionMatrix();
+                this.updateZoomIndicator();
             }, { passive: false });
             
             // Resize
@@ -397,19 +834,34 @@
                 this.camera.updateProjectionMatrix();
                 this.renderer.setSize(window.innerWidth, window.innerHeight);
             });
+            
+            // Клик на миникарте
+            document.getElementById('minimap-canvas').addEventListener('click', e => {
+                const targetId = this.minimap.handleClick(e);
+                if (targetId && targetId !== this.currentScene && !this.isTransitioning) {
+                    this.transitionTo(targetId, { x: 0, y: 0 }, 1.8);
+                }
+            });
+            
+            el.style.cursor = 'grab';
+        }
+        
+        updateZoomIndicator() {
+            const minFov = 30, maxFov = 110, currentFov = this.camera.fov;
+            const zoomPercent = Math.round((1 - (currentFov - minFov) / (maxFov - minFov)) * 100 + 50);
+            document.getElementById('zoom-fill').style.width = `${Math.min(100, zoomPercent)}%`;
+            document.getElementById('zoom-value').textContent = `${zoomPercent}%`;
         }
         
         createNavDots() {
             const container = document.getElementById('nav-dots');
-            const scenes = Object.keys(this.config.scenes);
-            
-            scenes.forEach(id => {
+            Object.entries(this.config.scenes).forEach(([id, scene]) => {
                 const dot = document.createElement('div');
                 dot.className = 'nav-dot';
-                dot.title = this.config.scenes[id].title;
+                dot.innerHTML = `<div class="nav-dot-label">${scene.title}</div>`;
                 dot.onclick = () => {
                     if (!this.isTransitioning && this.currentScene !== id) {
-                        this.transitionTo(id, { x: 0, y: 0 }, 1.5);
+                        this.transitionTo(id, { x: 0, y: 0 }, 1.8);
                     }
                 };
                 container.appendChild(dot);
@@ -429,33 +881,36 @@
             if (!scene) return;
             
             document.getElementById('loading').classList.remove('hidden');
-            document.getElementById('loading-text').textContent = 'Загрузка: ' + scene.title;
+            document.getElementById('loading-text').textContent = scene.title;
             
             try {
-                // Загружаем панораму
                 const texture = await loadTexture(scene.panorama);
                 
-                // Загружаем depth map
+                this.hasRealDepthMap = false;
                 if (scene.depthMap) {
                     try {
-                        this.currentDepthMap = await loadTexture(scene.depthMap);
+                        this.uniforms.depthMap.value = await loadTexture(scene.depthMap);
+                        this.hasRealDepthMap = true;
                     } catch (e) {
-                        this.currentDepthMap = this.defaultDepthMap;
+                        this.uniforms.depthMap.value = this.defaultDepthMap;
                     }
+                } else {
+                    this.uniforms.depthMap.value = this.defaultDepthMap;
                 }
                 
-                // Применяем текстуру
-                this.material.map = texture;
-                this.material.needsUpdate = true;
+                this.uniforms.panorama.value = texture;
+                this.uniforms.hasDepthMap.value = this.hasRealDepthMap;
+                this.uniforms.displacement.value = 0;
+                this.uniforms.zoom.value = 1;
+                this.uniforms.opacity.value = 1;
                 
-                // Устанавливаем вид камеры
                 if (scene.initialView) {
                     this.rotation.pitch = scene.initialView.pitch || 0;
                     this.rotation.yaw = scene.initialView.yaw || 0;
-                    this.targetRotation.pitch = this.rotation.pitch;
-                    this.targetRotation.yaw = this.rotation.yaw;
+                    this.targetRotation = { ...this.rotation };
                     this.camera.fov = scene.initialView.fov || 75;
                     this.camera.updateProjectionMatrix();
+                    this.updateZoomIndicator();
                 }
                 
                 this.currentScene = sceneId;
@@ -463,17 +918,17 @@
                 this.updateNavDots();
                 this.createHotspots(scene.hotspots);
                 
-                console.log('✓ Сцена загружена:', scene.title);
+                // Обновляем миникарту
+                this.minimap.setCurrentScene(sceneId);
                 
             } catch (error) {
-                console.error('Ошибка загрузки:', error);
+                console.error('Load error:', error);
             }
             
             document.getElementById('loading').classList.add('hidden');
         }
         
         createHotspots(hotspots) {
-            // Удаляем старые
             this.hotspots.forEach(el => el.remove());
             this.hotspots = [];
             
@@ -484,7 +939,9 @@
                 el.className = 'hotspot';
                 el.innerHTML = `
                     <div class="hotspot-ring"></div>
+                    <div class="hotspot-ring-2"></div>
                     <div class="hotspot-inner"></div>
+                    <div class="hotspot-arrow"></div>
                     <div class="hotspot-label">${hs.label}</div>
                 `;
                 
@@ -496,7 +953,8 @@
                         this.transitionTo(
                             hs.target,
                             hs.transitionDirection,
-                            hs.transitionZoom
+                            hs.transitionZoom,
+                            parseFloat(el.dataset.yaw)
                         );
                     }
                 };
@@ -526,106 +984,106 @@
                 this.camera.getWorldDirection(camDir);
                 const dot = pos.normalize().dot(camDir);
                 
-                if (dot > 0.2 && !this.isTransitioning) {
+                if (dot > 0.1 && !this.isTransitioning) {
                     el.style.display = 'block';
                     el.style.left = x + 'px';
                     el.style.top = y + 'px';
+                    el.style.opacity = Math.min(1, (dot - 0.1) * 3);
                 } else {
                     el.style.display = 'none';
                 }
             });
         }
         
-        async transitionTo(targetId, direction, zoom) {
+        async transitionTo(targetId, direction, zoom, targetYaw = null) {
             if (this.isTransitioning) return;
             
             const target = this.config.scenes[targetId];
             if (!target) return;
             
-            console.log('Переход к:', target.title);
-            
             this.isTransitioning = true;
             this.hotspots.forEach(el => el.style.display = 'none');
             
+            const duration = this.config.transition.duration;
+            const vignette = document.querySelector('.vignette');
+            
+            // Автоповорот
+            if (this.config.transition.autoRotate && targetYaw !== null) {
+                await new Promise(resolve => {
+                    gsap.to(this.targetRotation, {
+                        yaw: targetYaw,
+                        duration: 0.5,
+                        ease: "power2.out",
+                        onComplete: resolve
+                    });
+                });
+            }
+            
             // Предзагрузка
             let nextTexture, nextDepth;
+            let nextHasDepth = false;
+            
             try {
                 nextTexture = await loadTexture(target.panorama);
                 if (target.depthMap) {
                     try {
                         nextDepth = await loadTexture(target.depthMap);
+                        nextHasDepth = true;
                     } catch (e) {
                         nextDepth = this.defaultDepthMap;
                     }
+                } else {
+                    nextDepth = this.defaultDepthMap;
                 }
             } catch (e) {
-                console.error('Ошибка загрузки:', e);
                 this.isTransitioning = false;
                 return;
             }
             
-            const duration = this.config.transition.duration;
-            const startFov = this.camera.fov;
-            const zoomFov = Math.max(30, startFov / zoom);
+            this.uniforms.moveDir.value.set(direction.x, direction.y);
             
-            // Анимация перехода
+            // Анимация
             gsap.timeline()
-                // Фаза 1: Зум вперёд + затемнение
-                .to(this.camera, {
-                    fov: zoomFov,
-                    duration: duration * 0.5,
-                    ease: "power2.in",
-                    onUpdate: () => this.camera.updateProjectionMatrix()
-                })
-                .to(this.material, {
-                    opacity: 0,
-                    duration: duration * 0.3
-                }, duration * 0.3)
-                
-                // Фаза 2: Смена текстуры
+                .to(this.uniforms.zoom, { value: zoom, duration: duration * 0.5, ease: "power2.in" }, 0)
+                .to(this.uniforms.displacement, { value: this.config.transition.maxDisplacement, duration: duration * 0.5, ease: "power2.in" }, 0)
+                .to(this.uniforms.vignetteStrength, { value: 2.5, duration: duration * 0.5, ease: "power2.in" }, 0)
+                .to(vignette, { opacity: 0.7, duration: duration * 0.4, ease: "power2.in" }, 0)
+                .to(this.uniforms.opacity, { value: 0, duration: duration * 0.25, ease: "power2.in" }, duration * 0.35)
                 .call(() => {
-                    this.material.map = nextTexture;
-                    this.material.needsUpdate = true;
-                    this.currentDepthMap = nextDepth || this.defaultDepthMap;
+                    this.uniforms.panorama.value = nextTexture;
+                    this.uniforms.depthMap.value = nextDepth;
+                    this.uniforms.hasDepthMap.value = nextHasDepth;
                     
                     if (target.initialView) {
                         this.rotation.pitch = target.initialView.pitch || 0;
                         this.rotation.yaw = target.initialView.yaw || 0;
                         this.targetRotation = { ...this.rotation };
                     }
-                })
-                
-                // Фаза 3: Появление + зум назад
-                .to(this.material, {
-                    opacity: 1,
-                    duration: duration * 0.3
-                })
-                .to(this.camera, {
-                    fov: target.initialView?.fov || 75,
-                    duration: duration * 0.4,
-                    ease: "power2.out",
-                    onUpdate: () => this.camera.updateProjectionMatrix()
-                }, `-=${duration * 0.2}`)
-                
-                // Завершение
+                }, null, duration * 0.5)
+                .to(this.uniforms.opacity, { value: 1, duration: duration * 0.3, ease: "power2.out" }, duration * 0.55)
+                .to(this.uniforms.zoom, { value: 1, duration: duration * 0.45, ease: "power2.out" }, duration * 0.55)
+                .to(this.uniforms.displacement, { value: 0, duration: duration * 0.45, ease: "power2.out" }, duration * 0.55)
+                .to(this.uniforms.vignetteStrength, { value: 1.0, duration: duration * 0.45, ease: "power2.out" }, duration * 0.55)
+                .to(vignette, { opacity: 0, duration: duration * 0.4, ease: "power2.out" }, duration * 0.6)
                 .call(() => {
                     this.currentScene = targetId;
                     document.getElementById('scene-title').textContent = target.title;
+                    this.camera.fov = target.initialView?.fov || 75;
+                    this.camera.updateProjectionMatrix();
+                    this.updateZoomIndicator();
                     this.updateNavDots();
                     this.createHotspots(target.hotspots);
+                    this.minimap.setCurrentScene(targetId);
                     this.isTransitioning = false;
-                    console.log('✓ Переход завершён');
                 });
         }
         
         animate() {
             requestAnimationFrame(() => this.animate());
             
-            // Плавное вращение
             this.rotation.pitch += (this.targetRotation.pitch - this.rotation.pitch) * 0.08;
             this.rotation.yaw += (this.targetRotation.yaw - this.rotation.yaw) * 0.08;
             
-            // Обновление камеры
             const pitchRad = THREE.MathUtils.degToRad(this.rotation.pitch);
             const yawRad = THREE.MathUtils.degToRad(this.rotation.yaw);
             
@@ -647,8 +1105,6 @@
     // ============================================
     
     document.addEventListener('DOMContentLoaded', () => {
-        console.log('=== 360° Panorama Viewer ===');
-        
         window.viewer = new PanoramaViewer(
             document.getElementById('container'),
             TOUR_CONFIG
