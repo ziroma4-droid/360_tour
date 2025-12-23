@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>360° Тур</title>
+    <title>360° Тур с Depth Transition</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { overflow: hidden; background: #000; font-family: Arial, sans-serif; }
@@ -64,6 +64,7 @@
             white-space: nowrap;
             opacity: 0;
             transition: opacity 0.3s;
+            pointer-events: none;
         }
         
         .hotspot:hover .hotspot-label { opacity: 1; }
@@ -175,17 +176,49 @@
                 hotspots: [
                     {
                         position: { pitch: -10, yaw: 90 },
-                        target: "entrance",
-                        label: "Тест перехода →",
+                        target: "fountain",
+                        label: "К фонтану →",
                         transitionDirection: { x: 0.5, y: 0 },
                         transitionZoom: 2.0
                     },
                     {
                         position: { pitch: -10, yaw: -90 },
-                        target: "entrance",
-                        label: "← Другой переход",
+                        target: "alley",
+                        label: "← К аллее",
                         transitionDirection: { x: -0.5, y: 0 },
                         transitionZoom: 1.8
+                    }
+                ]
+            },
+            
+            "fountain": {
+                title: "Фонтан",
+                panorama: "photos/01-7000.jpg",  // Замените на другое фото когда будет
+                depthMap: "photos/1_3_Depth.jpg",
+                initialView: { pitch: 0, yaw: 180, fov: 75 },
+                hotspots: [
+                    {
+                        position: { pitch: -10, yaw: 0 },
+                        target: "entrance",
+                        label: "← Назад ко входу",
+                        transitionDirection: { x: 0, y: 0 },
+                        transitionZoom: 2.0
+                    }
+                ]
+            },
+            
+            "alley": {
+                title: "Аллея",
+                panorama: "photos/01-8192.jpg",  // Замените на другое фото когда будет
+                depthMap: "photos/1_3_Depth.jpg",
+                initialView: { pitch: 0, yaw: 90, fov: 75 },
+                hotspots: [
+                    {
+                        position: { pitch: -10, yaw: -90 },
+                        target: "entrance",
+                        label: "← Назад ко входу",
+                        transitionDirection: { x: -0.3, y: 0 },
+                        transitionZoom: 2.0
                     }
                 ]
             }
@@ -203,24 +236,18 @@
     
     function loadTexture(url) {
         return new Promise((resolve, reject) => {
-            console.log('Loading:', url);
-            
             const img = new Image();
             
             img.onload = function() {
-                console.log('Image loaded:', img.width, 'x', img.height);
-                
+                console.log('✓ Загружено:', url, img.width + 'x' + img.height);
                 const texture = new THREE.Texture(img);
                 texture.needsUpdate = true;
-                texture.minFilter = THREE.LinearFilter;
-                texture.magFilter = THREE.LinearFilter;
-                
                 resolve(texture);
             };
             
             img.onerror = function() {
-                console.error('Failed to load:', url);
-                reject(new Error('Failed to load: ' + url));
+                console.error('✗ Ошибка:', url);
+                reject(new Error('Failed: ' + url));
             };
             
             img.src = url;
@@ -264,11 +291,6 @@
             this.defaultDepthMap = createDefaultDepthMap();
             this.currentDepthMap = this.defaultDepthMap;
             
-            this.transitionProgress = { value: 0 };
-            this.displacement = { value: 0 };
-            this.zoomValue = { value: 1 };
-            this.moveDirection = { x: 0, y: 0 };
-            
             this.init();
         }
         
@@ -291,14 +313,14 @@
             this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             this.container.appendChild(this.renderer.domElement);
             
-            // Sphere with basic material first
+            // Создаём сферу правильно (как в тесте)
             const geometry = new THREE.SphereGeometry(500, 64, 32);
             geometry.scale(-1, 1, 1);
             
-            // Используем обычный материал для начала
+            // Материал с DoubleSide - это было ключевым исправлением!
             this.material = new THREE.MeshBasicMaterial({
                 map: null,
-                side: THREE.BackSide
+                side: THREE.DoubleSide
             });
             
             this.sphere = new THREE.Mesh(geometry, this.material);
@@ -318,6 +340,7 @@
         setupEvents() {
             const el = this.renderer.domElement;
             
+            // Mouse
             el.addEventListener('mousedown', e => {
                 this.isDragging = true;
                 this.lastMouse = { x: e.clientX, y: e.clientY };
@@ -338,6 +361,7 @@
                 this.lastMouse = { x: e.clientX, y: e.clientY };
             });
             
+            // Touch
             el.addEventListener('touchstart', e => {
                 this.isDragging = true;
                 this.lastMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -358,6 +382,7 @@
                 this.lastMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
             }, { passive: true });
             
+            // Zoom
             el.addEventListener('wheel', e => {
                 if (this.isTransitioning) return;
                 e.preventDefault();
@@ -366,6 +391,7 @@
                 this.camera.updateProjectionMatrix();
             }, { passive: false });
             
+            // Resize
             window.addEventListener('resize', () => {
                 this.camera.aspect = window.innerWidth / window.innerHeight;
                 this.camera.updateProjectionMatrix();
@@ -375,7 +401,9 @@
         
         createNavDots() {
             const container = document.getElementById('nav-dots');
-            Object.keys(this.config.scenes).forEach(id => {
+            const scenes = Object.keys(this.config.scenes);
+            
+            scenes.forEach(id => {
                 const dot = document.createElement('div');
                 dot.className = 'nav-dot';
                 dot.title = this.config.scenes[id].title;
@@ -404,27 +432,23 @@
             document.getElementById('loading-text').textContent = 'Загрузка: ' + scene.title;
             
             try {
-                // Load panorama
+                // Загружаем панораму
                 const texture = await loadTexture(scene.panorama);
-                console.log('Panorama texture loaded');
                 
-                // Load depth map
+                // Загружаем depth map
                 if (scene.depthMap) {
                     try {
                         this.currentDepthMap = await loadTexture(scene.depthMap);
-                        console.log('Depth map loaded');
                     } catch (e) {
                         this.currentDepthMap = this.defaultDepthMap;
                     }
                 }
                 
-                // Apply texture
+                // Применяем текстуру
                 this.material.map = texture;
                 this.material.needsUpdate = true;
                 
-                console.log('Texture applied to material');
-                
-                // Set camera view
+                // Устанавливаем вид камеры
                 if (scene.initialView) {
                     this.rotation.pitch = scene.initialView.pitch || 0;
                     this.rotation.yaw = scene.initialView.yaw || 0;
@@ -439,16 +463,17 @@
                 this.updateNavDots();
                 this.createHotspots(scene.hotspots);
                 
-                console.log('Scene loaded successfully!');
+                console.log('✓ Сцена загружена:', scene.title);
                 
             } catch (error) {
-                console.error('Error loading scene:', error);
+                console.error('Ошибка загрузки:', error);
             }
             
             document.getElementById('loading').classList.add('hidden');
         }
         
         createHotspots(hotspots) {
+            // Удаляем старые
             this.hotspots.forEach(el => el.remove());
             this.hotspots = [];
             
@@ -517,67 +542,90 @@
             const target = this.config.scenes[targetId];
             if (!target) return;
             
+            console.log('Переход к:', target.title);
+            
             this.isTransitioning = true;
             this.hotspots.forEach(el => el.style.display = 'none');
-            this.moveDirection = direction;
             
-            // Preload next texture
-            let nextTexture;
+            // Предзагрузка
+            let nextTexture, nextDepth;
             try {
                 nextTexture = await loadTexture(target.panorama);
+                if (target.depthMap) {
+                    try {
+                        nextDepth = await loadTexture(target.depthMap);
+                    } catch (e) {
+                        nextDepth = this.defaultDepthMap;
+                    }
+                }
             } catch (e) {
+                console.error('Ошибка загрузки:', e);
                 this.isTransitioning = false;
                 return;
             }
             
             const duration = this.config.transition.duration;
+            const startFov = this.camera.fov;
+            const zoomFov = Math.max(30, startFov / zoom);
             
-            // Simple fade transition with zoom effect
-            gsap.timeline({
-                onUpdate: () => {
-                    // Zoom effect during transition
-                    const progress = this.transitionProgress.value;
-                    const currentFov = 75 - (progress * 30); // Zoom in
-                    this.camera.fov = Math.max(30, currentFov);
-                    this.camera.updateProjectionMatrix();
-                },
-                onComplete: () => {
-                    // Apply new texture
+            // Анимация перехода
+            gsap.timeline()
+                // Фаза 1: Зум вперёд + затемнение
+                .to(this.camera, {
+                    fov: zoomFov,
+                    duration: duration * 0.5,
+                    ease: "power2.in",
+                    onUpdate: () => this.camera.updateProjectionMatrix()
+                })
+                .to(this.material, {
+                    opacity: 0,
+                    duration: duration * 0.3
+                }, duration * 0.3)
+                
+                // Фаза 2: Смена текстуры
+                .call(() => {
                     this.material.map = nextTexture;
                     this.material.needsUpdate = true;
-                    
-                    // Reset
-                    this.transitionProgress.value = 0;
-                    this.camera.fov = target.initialView?.fov || 75;
-                    this.camera.updateProjectionMatrix();
+                    this.currentDepthMap = nextDepth || this.defaultDepthMap;
                     
                     if (target.initialView) {
                         this.rotation.pitch = target.initialView.pitch || 0;
                         this.rotation.yaw = target.initialView.yaw || 0;
                         this.targetRotation = { ...this.rotation };
                     }
-                    
+                })
+                
+                // Фаза 3: Появление + зум назад
+                .to(this.material, {
+                    opacity: 1,
+                    duration: duration * 0.3
+                })
+                .to(this.camera, {
+                    fov: target.initialView?.fov || 75,
+                    duration: duration * 0.4,
+                    ease: "power2.out",
+                    onUpdate: () => this.camera.updateProjectionMatrix()
+                }, `-=${duration * 0.2}`)
+                
+                // Завершение
+                .call(() => {
                     this.currentScene = targetId;
                     document.getElementById('scene-title').textContent = target.title;
                     this.updateNavDots();
                     this.createHotspots(target.hotspots);
                     this.isTransitioning = false;
-                }
-            })
-            .to(this.transitionProgress, { value: 1, duration: duration * 0.5, ease: "power2.in" })
-            .to(this.material, { opacity: 0, duration: duration * 0.2 }, duration * 0.3)
-            .set(this.material, { opacity: 1 })
-            .to(this.transitionProgress, { value: 0, duration: duration * 0.3, ease: "power2.out" });
+                    console.log('✓ Переход завершён');
+                });
         }
         
         animate() {
             requestAnimationFrame(() => this.animate());
             
-            // Smooth rotation
+            // Плавное вращение
             this.rotation.pitch += (this.targetRotation.pitch - this.rotation.pitch) * 0.08;
             this.rotation.yaw += (this.targetRotation.yaw - this.rotation.yaw) * 0.08;
             
-            // Update camera
+            // Обновление камеры
             const pitchRad = THREE.MathUtils.degToRad(this.rotation.pitch);
             const yawRad = THREE.MathUtils.degToRad(this.rotation.yaw);
             
@@ -595,11 +643,11 @@
     }
 
     // ============================================
-    // START
+    // СТАРТ
     // ============================================
     
     document.addEventListener('DOMContentLoaded', () => {
-        console.log('Page loaded');
+        console.log('=== 360° Panorama Viewer ===');
         
         window.viewer = new PanoramaViewer(
             document.getElementById('container'),
